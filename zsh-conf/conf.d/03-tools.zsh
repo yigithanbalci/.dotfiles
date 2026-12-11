@@ -13,17 +13,19 @@ _cached_eval starship 'starship init zsh'
 export NVM_DIR="$HOME/.nvm"
 
 __load_nvm() {
-  unfunction nvm node npm npx 2>/dev/null
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-    [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh" --no-use
-    [ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"
-  else
-    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use
+  unfunction nvm node npm npx yarn 2>/dev/null
+  if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+    \. "$NVM_DIR/nvm.sh" --no-use
     [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+  elif [[ -s "/opt/homebrew/opt/nvm/nvm.sh" ]]; then
+    \. "/opt/homebrew/opt/nvm/nvm.sh" --no-use
+    [ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"
   fi
+  # --no-use skips activation; put the default Node on PATH now
+  (( $+functions[nvm] )) && nvm use default --silent >/dev/null 2>&1
 }
 
-for __nvm_cmd in nvm node npm npx; do
+for __nvm_cmd in nvm node npm npx yarn; do
   eval "${__nvm_cmd}() { __load_nvm; ${__nvm_cmd} \"\$@\" }"
 done
 unset __nvm_cmd
