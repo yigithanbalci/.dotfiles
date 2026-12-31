@@ -23,9 +23,15 @@ ctrl-d = ["actions:kill_session", "reload_source"]
 
 [actions.connect]
 description = "Connect to selected session"
-# NOTE: BSD 'script' syntax (script -q [file] [command]). 
-# This bypasses the TTY hijacking by tv and provides a clean PTY for sesh/tmux.
-command = "script -q /dev/null sesh connect '{strip_ansi|split: :1..|join: }'"
+# NOTE: 'script' bypasses the TTY hijacking by tv and provides a clean PTY for
+# sesh/tmux. Its syntax differs between macOS (BSD) and Linux (util-linux).
+command = """
+if [ "$(uname)" = Darwin ]; then
+  script -q /dev/null sesh connect '{strip_ansi|split: :1..|join: }'
+else
+  script -qec "sesh connect '{strip_ansi|split: :1..|join: }'" /dev/null
+fi
+"""
 mode = "execute"
 
 [actions.kill_session]
