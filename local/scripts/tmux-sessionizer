@@ -71,6 +71,8 @@ fi
 selected_name=$(session_name_for "$selected")
 tmux_running=$(pgrep tmux)
 
+# TODO yigithanbalci 2026-12-31: .tmux-sessionizer runs too late on first launch,
+# only after detaching. See the TODO in tmux-project for details and options.
 if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
   tmux new-session -s "$selected_name" -c "$selected"
   hydrate "$selected_name" "$selected"

@@ -89,6 +89,19 @@ selected=$1
 selected_name=$(session_name_for "$selected")
 tmux_running=$(pgrep tmux)
 
+# TODO yigithanbalci 2026-12-31: .tmux-sessionizer runs too late on first launch
+# .tmux-sessionizer is an optional file of shell commands (e.g. opening nvim and
+# shell windows) in a project folder, or in $HOME as a default for all projects.
+# hydrate() sources it when a session is created.
+# Problem: when tmux isn't running yet, new-session below attaches and blocks, so
+# hydrate only runs after detaching. Same block in tmux-sessionizer.
+# Not affecting anything for now: no .tmux-sessionizer files are in use, and
+# sesh.toml handles window layouts.
+# Options:
+#   1. Remove this block and tmux_running from both scripts. The code below
+#      creates the session detached (which also starts tmux), hydrates, then
+#      attaches. Tried on temporary tmux servers on macOS and it works.
+#   2. Remove hydrate() from both scripts and keep layouts only in sesh.toml.
 if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
   tmux new-session -s "$selected_name" -c "$selected"
   hydrate "$selected_name" "$selected"
