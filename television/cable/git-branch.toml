@@ -17,7 +17,8 @@ command = "git log --oneline --graph --decorate --color=always -20 '{0}' 2>/dev/
 enter = "actions:switch"
 ctrl-c = "actions:checkout"
 ctrl-d = "actions:delete"
-ctrl-m = "actions:merge"
+# NOTE: not ctrl-m, terminals send the same code for it as enter
+ctrl-g = "actions:merge"
 ctrl-r = "actions:rebase"
 
 [actions.switch]
