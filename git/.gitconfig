@@ -59,7 +59,7 @@
 	# tv (terminal velocity) powered fuzzy finders
 	branches = !tv git-branch     # fuzzy branch picker
 	stsh = !tv git-stash          # fuzzy stash picker
-	sub = !tv git-submodule       # fuzzy submodule picker
+	sub = !tv git-submodules      # fuzzy submodule picker
 	logs = !tv git-log            # fuzzy log browser
 
 # Git Large File Storage — tracks large files (binaries, assets) via pointers

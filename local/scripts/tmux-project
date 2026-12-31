@@ -33,6 +33,43 @@ has_session() {
   tmux list-sessions 2>/dev/null | grep -q "^$1:"
 }
 
+# Resolve symlinks so the same directory always compares equal
+real_dir() {
+  (cd "$1" 2>/dev/null && pwd -P)
+}
+
+# Print the name of the first session created in the given directory
+session_in_dir() {
+  local target line
+  target=$(real_dir "$1")
+  [[ -z $target ]] && return
+  tmux list-sessions -F '#{session_name}:#{session_path}' 2>/dev/null |
+    while IFS= read -r line; do
+      if [[ "$(real_dir "${line#*:}")" == "$target" ]]; then
+        echo "${line%%:*}"
+        break
+      fi
+    done
+}
+
+# Reuse a session already open in the directory, whatever its name (sesh adds
+# icons to its names). Otherwise name it after the folder, prefixed with the
+# parent if another directory uses that name: bet-api -> personal_bet-api
+session_name_for() {
+  local dir="$1" name existing
+  existing=$(session_in_dir "$dir")
+  if [[ -n $existing ]]; then
+    echo "$existing"
+    return
+  fi
+
+  name=$(basename "$dir" | tr . _)
+  if has_session "$name"; then
+    name=$(basename "$(dirname "$dir")" | tr . _)_$name
+  fi
+  echo "$name"
+}
+
 hydrate() {
   if [ -f "$2/.tmux-sessionizer" ]; then
     tmux send-keys -t "$1" "source $2/.tmux-sessionizer" c-M
@@ -49,9 +86,22 @@ fi
 selected=$1
 [[ -z $selected ]] && exit 0
 
-selected_name=$(basename "$selected" | tr . _)
+selected_name=$(session_name_for "$selected")
 tmux_running=$(pgrep tmux)
 
+# TODO yigithanbalci 2026-12-31: .tmux-sessionizer runs too late on first launch
+# .tmux-sessionizer is an optional file of shell commands (e.g. opening nvim and
+# shell windows) in a project folder, or in $HOME as a default for all projects.
+# hydrate() sources it when a session is created.
+# Problem: when tmux isn't running yet, new-session below attaches and blocks, so
+# hydrate only runs after detaching. Same block in tmux-sessionizer.
+# Not affecting anything for now: no .tmux-sessionizer files are in use, and
+# sesh.toml handles window layouts.
+# Options:
+#   1. Remove this block and tmux_running from both scripts. The code below
+#      creates the session detached (which also starts tmux), hydrates, then
+#      attaches. Tried on temporary tmux servers on macOS and it works.
+#   2. Remove hydrate() from both scripts and keep layouts only in sesh.toml.
 if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
   tmux new-session -s "$selected_name" -c "$selected"
   hydrate "$selected_name" "$selected"
