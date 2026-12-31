@@ -11,6 +11,40 @@ has_session() {
   tmux list-sessions | grep -q "^$1:"
 }
 
+# Print the directory a session was created in (nothing if it doesn't exist)
+session_dir() {
+  local line
+  tmux list-sessions -F '#{session_name}:#{session_path}' 2>/dev/null |
+    while IFS= read -r line; do
+      [[ "${line%%:*}" == "$1" ]] && echo "${line#*:}"
+    done
+}
+
+same_dir() {
+  [[ -n $1 && -n $2 && "$(cd "$1" 2>/dev/null && pwd -P)" == "$(cd "$2" 2>/dev/null && pwd -P)" ]]
+}
+
+# Name sessions after the folder. If that name is already used by a different
+# directory, prefix the parent folder: bet-api -> personal_bet-api
+session_name_for() {
+  local dir="$1" name qualified existing
+  name=$(basename "$dir" | tr . _)
+  qualified=$(basename "$(dirname "$dir")" | tr . _)_$name
+
+  # Keep using a prefixed session even after the one it clashed with is closed
+  if same_dir "$(session_dir "$qualified")" "$dir"; then
+    echo "$qualified"
+    return
+  fi
+
+  existing=$(session_dir "$name")
+  if [[ -n $existing ]] && ! same_dir "$existing" "$dir"; then
+    echo "$qualified"
+  else
+    echo "$name"
+  fi
+}
+
 hydrate() {
   if [ -f $2/.tmux-sessionizer ]; then
     tmux send-keys -t $1 "source $2/.tmux-sessionizer" c-M
@@ -31,7 +65,7 @@ if [[ -z $selected ]]; then
   exit 0
 fi
 
-selected_name=$(basename "$selected" | tr . _)
+selected_name=$(session_name_for "$selected")
 tmux_running=$(pgrep tmux)
 
 if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
